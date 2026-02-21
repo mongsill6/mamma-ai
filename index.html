@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>맘마AI - 프로토타입</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', sans-serif;
+  background: linear-gradient(135deg, #f8f0ff 0%, #ffe8f0 50%, #e8f4ff 100%);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+::-webkit-scrollbar { width: 0; }
+
+.page-title {
+  font-size: 28px; font-weight: 800;
+  background: linear-gradient(135deg, #FF6B9D, #7C5CFC);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin-bottom: 6px;
+}
+.page-subtitle { font-size: 14px; color: #636E72; margin-bottom: 28px; }
+
+/* Phone Frame */
+.phone-frame {
+  width: 390px; height: 844px;
+  border-radius: 40px; background: #000; padding: 8px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+.phone-screen {
+  width: 100%; height: 100%;
+  border-radius: 32px; background: #FAFBFF;
+  overflow: hidden; position: relative;
+  display: flex; flex-direction: column;
+}
+.status-bar {
+  height: 50px; display: flex; align-items: center;
+  justify-content: space-between; padding: 0 24px;
+  background: #fff; font-size: 14px; font-weight: 600;
+  color: #2D3436; position: relative; flex-shrink: 0;
+}
+.notch {
+  width: 120px; height: 28px; background: #000;
+  border-radius: 14px; position: absolute;
+  left: 50%; transform: translateX(-50%); top: 12px;
+}
+
+/* Screen transitions */
+.screen { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+.screen.active { display: flex; }
+
+/* ===== HOME SCREEN ===== */
+.home-header {
+  padding: 20px 24px 24px;
+  background: linear-gradient(135deg, #FF6B9D, #7C5CFC);
+  border-radius: 0 0 28px 28px; color: #fff; flex-shrink: 0;
+}
+.home-header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.greeting { font-size: 14px; opacity: 0.9; }
+.user-name { font-size: 22px; font-weight: 700; margin-top: 4px; }
+.bell-btn {
+  width: 44px; height: 44px; border-radius: 22px;
+  background: rgba(255,255,255,0.25); display: flex;
+  align-items: center; justify-content: center; font-size: 20px;
+  border: none; cursor: pointer;
+}
+.gps-card {
+  background: rgba(255,255,255,0.2); border-radius: 14px;
+  padding: 12px 16px; display: flex; align-items: center; gap: 10px;
+}
+.gps-title { font-size: 13px; font-weight: 600; }
+.gps-sub { font-size: 11px; opacity: 0.8; }
+
+.home-scroll { flex: 1; overflow-y: auto; }
+
+.section { padding: 24px 24px 0; }
+.section-title { font-size: 16px; font-weight: 700; color: #2D3436; margin-bottom: 14px; }
+
+/* AI Card */
+.ai-card {
+  background: #fff; border-radius: 20px; padding: 20px;
+  box-shadow: 0 4px 20px rgba(255,107,157,0.15);
+  border: 1px solid #F0F0F5;
+}
+.ai-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.ai-avatar {
+  width: 36px; height: 36px; border-radius: 18px;
+  background: linear-gradient(135deg, #FF6B9D, #7C5CFC);
+  display: flex; align-items: center; justify-content: center; font-size: 18px;
+}
+.ai-name { font-size: 15px; font-weight: 700; color: #2D3436; }
+.ai-question { font-size: 16px; font-weight: 600; color: #2D3436; line-height: 1.5; }
+.ai-subtext { font-size: 13px; color: #636E72; margin-top: 4px; }
+
+/* Categories */
+.cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cat-card {
+  border-radius: 18px; padding: 20px 16px; cursor: pointer;
+  transition: transform 0.2s; border: 1px solid transparent;
+}
+.cat-card:hover { transform: scale(1.03); }
+.cat-icon { font-size: 32px; margin-bottom: 10px; }
+.cat-label { font-size: 15px; font-weight: 700; }
+.cat-desc { font-size: 11px; color: #636E72; margin-top: 4px; }
+
+/* Recent */
+.recent-card {
+  background: #fff; border-radius: 16px; padding: 16px;
+  display: flex; align-items: center; gap: 14px;
+  box-shadow: 0 2px 12px rgba(255,107,157,0.15);
+  border: 1px solid #F0F0F5; margin-bottom: 24px;
+}
+.recent-icon {
+  width: 52px; height: 52px; border-radius: 14px; background: #FFE0EB;
+  display: flex; align-items: center; justify-content: center; font-size: 24px;
+  flex-shrink: 0;
+}
+.recent-title { font-size: 14px; font-weight: 600; color: #2D3436; }
+.recent-sub { font-size: 12px; color: #636E72; margin-top: 2px; }
+.recent-action { font-size: 12px; color: #FF6B9D; font-weight: 600; margin-left: auto; white-space: nowrap; }
+
+/* Bottom Nav */
+.bottom-nav {
+  display: flex; justify-content: space-around; padding: 12px 0 28px;
+  background: #fff; border-top: 1px solid #F0F0F5; flex-shrink: 0;
+}
+.nav-item { text-align: center; cursor: pointer; border: none; background: none; }
+.nav-icon { font-size: 22px; }
+.nav-label { font-size: 10px; margin-top: 2px; }
+.nav-label.active { color: #FF6B9D; font-weight: 700; }
+.nav-label:not(.active) { color: #B2BEC3; }
+
+/* ===== CHAT SCREEN ===== */
+.chat-header {
+  padding: 14px 20px; background: #fff;
+  border-bottom: 1px solid #F0F0F5;
+  display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+}
+.back-btn {
+  font-size: 24px; cursor: pointer; border: none;
+  background: none; color: #2D3436; padding: 0;
+}
+.chat-avatar {
+  width: 36px; height: 36px; border-radius: 18px;
+  display: flex; align-items: center; justify-content: center; font-size: 18px;
+}
+.chat-title { font-size: 15px; font-weight: 700; color: #2D3436; }
+.chat-status { font-size: 11px; color: #00C9A7; }
+
+.chat-messages {
+  flex: 1; overflow-y: auto; padding: 20px 16px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+
+.msg-row { display: flex; align-items: flex-end; gap: 8px; }
+.msg-row.user { justify-content: flex-end; }
+.msg-avatar {
+  width: 30px; height: 30px; border-radius: 15px;
+  background: linear-gradient(135deg, #FF6B9D, #7C5CFC);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+.msg-bubble {
+  max-width: 75%; padding: 12px 16px; font-size: 14px;
+  line-height: 1.6; white-space: pre-line;
+}
+.msg-bubble.ai {
+  background: #fff; border-radius: 18px 18px 18px 4px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  border: 1px solid #F0F0F5; color: #2D3436;
+}
+.msg-bubble.user {
+  background: linear-gradient(135deg, #FF6B9D, #E8547F);
+  border-radius: 18px 18px 4px 18px; color: #fff;
+}
+
+.options-wrap {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin-left: 38px; margin-top: 4px;
+}
+.opt-btn {
+  background: #FFE0EB; color: #E8547F;
+  padding: 10px 16px; border-radius: 20px;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  border: 1.5px solid rgba(255,107,157,0.27);
+  transition: all 0.2s;
+}
+.opt-btn:hover { background: #FF6B9D; color: #fff; }
+
+/* Typing */
+.typing-dots { display: flex; gap: 5px; padding: 4px; }
+.typing-dot {
+  width: 8px; height: 8px; border-radius: 4px; background: #B2BEC3;
+  animation: bounce 1.4s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-6px); }
+}
+
+.chat-input {
+  padding: 12px 16px 32px; background: #fff;
+  border-top: 1px solid #F0F0F5;
+  display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+}
+.cam-btn { font-size: 22px; cursor: pointer; border: none; background: none; }
+.text-input {
+  flex: 1; background: #FAFBFF; border-radius: 24px;
+  padding: 12px 18px; font-size: 14px; color: #2D3436;
+  border: 1px solid #F0F0F5; outline: none;
+}
+.send-btn {
+  width: 40px; height: 40px; border-radius: 20px;
+  background: linear-gradient(135deg, #FF6B9D, #7C5CFC);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; color: #fff; border: none; cursor: pointer;
+}
+
+/* ===== RESULT SCREEN ===== */
+.result-header {
+  padding: 14px 20px; background: #fff;
+  border-bottom: 1px solid #F0F0F5;
+  display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+}
+.result-title { font-size: 16px; font-weight: 700; color: #2D3436; flex: 1; text-align: center; }
+
+.result-scroll { flex: 1; overflow-y: auto; padding: 0; }
+
+.summary-card {
+  margin: 16px; padding: 16px 18px; border-radius: 16px;
+  background: rgba(255,107,157,0.08);
+  border: 1px solid rgba(255,107,157,0.13);
+}
+.summary-label { font-size: 13px; font-weight: 700; color: #FF6B9D; margin-top: 4px; }
+.summary-text { font-size: 13px; color: #2D3436; line-height: 1.6; margin-top: 6px; }
+
+.result-card {
+  margin: 0 16px 14px; padding: 18px; background: #fff;
+  border-radius: 20px; box-shadow: 0 4px 16px rgba(255,107,157,0.15);
+  border: 1px solid #F0F0F5;
+}
+.card-top { display: flex; gap: 14px; margin-bottom: 12px; align-items: center; }
+.card-img {
+  width: 60px; height: 60px; border-radius: 16px; background: #FFE0EB;
+  display: flex; align-items: center; justify-content: center; font-size: 30px;
+  flex-shrink: 0;
+}
+.card-name { font-size: 16px; font-weight: 700; color: #2D3436; }
+.card-meta { display: flex; gap: 10px; margin-top: 4px; }
+.card-rating { font-size: 12px; color: #FFB800; }
+.card-dist { font-size: 12px; color: #636E72; }
+.heart-btn {
+  width: 36px; height: 36px; border-radius: 18px; background: #FFE0EB;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; border: none; cursor: pointer; margin-left: auto; flex-shrink: 0;
+}
+.card-desc { font-size: 13px; color: #636E72; line-height: 1.5; margin-bottom: 10px; }
+.tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.tag {
+  background: #E0FFF8; color: #00C9A7;
+  padding: 4px 10px; border-radius: 10px;
+  font-size: 11px; font-weight: 600;
+}
+.card-footer {
+  padding-top: 10px; border-top: 1px solid #F0F0F5;
+  font-size: 13px; color: #E8547F; font-weight: 600;
+}
+.action-row { display: flex; gap: 10px; margin-top: 12px; }
+.action-btn {
+  flex: 1; padding: 10px; border-radius: 12px; text-align: center;
+  font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #F0F0F5;
+  background: #FAFBFF; color: #2D3436;
+}
+.action-btn.primary { background: #FF6B9D; color: #fff; border-color: #FF6B9D; }
+.load-more {
+  text-align: center; padding: 20px 0 32px;
+  font-size: 14px; font-weight: 600; color: #FF6B9D; cursor: pointer;
+}
+
+/* Nav tabs at bottom of page */
+.demo-tabs {
+  display: flex; gap: 12px; justify-content: center; margin-top: 24px;
+}
+.demo-tab {
+  padding: 8px 20px; border-radius: 20px; font-size: 13px;
+  font-weight: 600; cursor: pointer; border: 1px solid #F0F0F5;
+  background: #fff; color: #636E72; transition: all 0.2s;
+}
+.demo-tab.active { background: #FF6B9D; color: #fff; border-color: #FF6B9D; }
+
+/* Responsive */
+@media (max-width: 420px) {
+  .phone-frame { width: 100%; height: 92vh; border-radius: 0; padding: 0; box-shadow: none; }
+  .phone-screen { border-radius: 0; }
+  .page-title, .page-subtitle, .demo-tabs { display: none; }
+  body { padding: 0; }
+}
+</style>
+</head>
+<body>
+<div style="text-align:center">
+  <h1 class="page-title">맘마AI</h1>
+  <p class="page-subtitle">엄마의 모든 고민을 AI가 해결해드려요</p>
+
+  <div class="phone-frame">
+    <div class="phone-screen">
+      <div class="status-bar">
+        <span>9:41</span>
+        <div class="notch"></div>
+        <span style="font-size:12px">📶 🔋</span>
+      </div>
+
+      <!-- HOME SCREEN -->
+      <div id="home-screen" class="screen active">
+        <div class="home-header">
+          <div class="home-header-top">
+            <div>
+              <div class="greeting" id="greeting-text"></div>
+              <div class="user-name">지은님</div>
+            </div>
+            <button class="bell-btn">🔔</button>
+          </div>
+          <div class="gps-card">
+            <span style="font-size:18px">📍</span>
+            <div>
+              <div class="gps-title">서울 강남구 역삼동</div>
+              <div class="gps-sub">현재 위치 기반으로 추천해드릴게요</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="home-scroll">
+          <div class="section">
+            <div class="ai-card">
+              <div class="ai-header">
+                <div class="ai-avatar">🤖</div>
+                <div class="ai-name">맘마AI</div>
+              </div>
+              <div class="ai-question">오늘은 어떤 고민이 있으세요?</div>
+              <div class="ai-subtext">카테고리를 선택하면 AI가 맞춤 솔루션을 찾아드려요 ✨</div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">오늘의 고민은?</div>
+            <div class="cat-grid">
+              <div class="cat-card" style="background:#FFE0EB" onclick="startChat('play')">
+                <div class="cat-icon">🎪</div>
+                <div class="cat-label" style="color:#FF6B9D">아이와 놀기</div>
+                <div class="cat-desc">놀이/외출 추천</div>
+              </div>
+              <div class="cat-card" style="background:#FFF3E0" onclick="startChat('food')">
+                <div class="cat-icon">🍽️</div>
+                <div class="cat-label" style="color:#FF9F43">뭐 먹지?</div>
+                <div class="cat-desc">메뉴/식당 추천</div>
+              </div>
+              <div class="cat-card" style="background:#EDE8FF" onclick="startChat('shop')">
+                <div class="cat-icon">🛍️</div>
+                <div class="cat-label" style="color:#7C5CFC">쇼핑하기</div>
+                <div class="cat-desc">아이용품 추천</div>
+              </div>
+              <div class="cat-card" style="background:#E0FFF8" onclick="startChat('learn')">
+                <div class="cat-icon">📚</div>
+                <div class="cat-label" style="color:#00C9A7">체험/학습</div>
+                <div class="cat-desc">체험활동 추천</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section" style="padding-bottom:20px">
+            <div class="section-title">🕐 최근 추천</div>
+            <div class="recent-card">
+              <div class="recent-icon">🎨</div>
+              <div>
+                <div class="recent-title">어린이 미술관 체험</div>
+                <div class="recent-sub">어제 추천 · 차로 20분</div>
+              </div>
+              <div class="recent-action">다시보기 →</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bottom-nav">
+          <button class="nav-item"><div class="nav-icon">🏠</div><div class="nav-label active">홈</div></button>
+          <button class="nav-item"><div class="nav-icon">💬</div><div class="nav-label">AI상담</div></button>
+          <button class="nav-item"><div class="nav-icon">❤️</div><div class="nav-label">저장</div></button>
+          <button class="nav-item"><div class="nav-icon">👤</div><div class="nav-label">마이</div></button>
+        </div>
+      </div>
+
+      <!-- CHAT SCREEN -->
+      <div id="chat-screen" class="screen">
+        <div class="chat-header">
+          <button class="back-btn" onclick="goHome()">←</button>
+          <div class="chat-avatar" id="chat-cat-avatar"></div>
+          <div>
+            <div class="chat-title" id="chat-cat-title"></div>
+            <div class="chat-status">● 응답 중</div>
+          </div>
+        </div>
+        <div class="chat-messages" id="chat-messages"></div>
+        <div class="chat-input">
+          <button class="cam-btn">📷</button>
+          <input class="text-input" placeholder="직접 입력하기..." id="text-input">
+          <button class="send-btn" onclick="sendText()">↑</button>
+        </div>
+      </div>
+
+      <!-- RESULT SCREEN -->
+      <div id="result-screen" class="screen">
+        <div class="result-header">
+          <button class="back-btn" onclick="goToChat()">←</button>
+          <div class="result-title">맞춤 추천 결과</div>
+          <div style="width:24px"></div>
+        </div>
+        <div class="result-scroll" id="result-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="demo-tabs">
+    <div class="demo-tab active" id="tab-home" onclick="goHome()">홈 화면</div>
+    <div class="demo-tab" id="tab-chat" onclick="startChat('play')">AI 대화</div>
+    <div class="demo-tab" id="tab-result" onclick="showResultDirect()">결과 화면</div>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+const catInfo = {
+  play: { icon: '🎪', label: '아이와 놀기', bg: '#FFE0EB' },
+  food: { icon: '🍽️', label: '뭐 먹지?', bg: '#FFF3E0' },
+  shop: { icon: '🛍️', label: '쇼핑하기', bg: '#EDE8FF' },
+  learn: { icon: '📚', label: '체험/학습', bg: '#E0FFF8' },
+};
+
+const flows = {
+  play: [
+    { msg: '아이와 즐거운 시간을 보내고 싶으시군요! 😊\n몇 가지만 여쭤볼게요~', opts: null },
+    { msg: '실내 활동을 원하세요, 야외 활동을 원하세요?', opts: ['실내 활동', '야외 활동', '상관없어'] },
+    { msg: '현재 위치에서 어느 정도 거리까지 이동 가능하세요?', opts: ['30분 이내', '1시간 이내', '1시간 이상 OK'] },
+    { msg: '아이 나이가 어떻게 되나요? 맞춤 추천을 위해 알려주세요~', opts: ['0~2세', '3~5세', '6~7세', '8세 이상'] },
+    { msg: '차량으로 이동하시나요?', opts: ['네, 차로 이동해요', '대중교통 이용해요', '도보로 가고 싶어요'] },
+  ],
+  food: [
+    { msg: '아이 식사 고민이시군요! 🍳\n제가 딱 맞는 방법을 찾아드릴게요~', opts: null },
+    { msg: '직접 요리할 건가요, 외식/배달을 원하시나요?', opts: ['직접 요리', '외식하기', '배달 시키기'] },
+    { msg: '냉장고에 있는 재료를 알려주시거나 📸 사진을 찍어 올려주세요!\n\n또는 아래에서 주요 재료를 선택해주세요~', opts: ['닭고기 있어', '소고기 있어', '해산물 있어', '채소 위주'] },
+    { msg: '준비 시간은 어느 정도가 좋을까요?', opts: ['15분 이내 초간단', '30분 정도 괜찮아', '시간 여유 있어'] },
+  ],
+  shop: [
+    { msg: '아이 쇼핑을 도와드릴게요! 🛍️\n어떤 것을 찾고 계세요?', opts: null },
+    { msg: '어떤 카테고리의 물건을 찾으세요?', opts: ['의류/신발', '장난감/교구', '유아용품', '식품/간식'] },
+    { msg: '온라인 쇼핑을 원하세요, 오프라인 매장을 원하세요?', opts: ['온라인 쇼핑', '근처 매장 방문', '둘 다 비교해줘'] },
+  ],
+  learn: [
+    { msg: '아이 체험/학습 활동을 찾고 계시군요! 📚\n맞춤 추천 해드릴게요~', opts: null },
+    { msg: '어떤 종류의 활동을 원하세요?', opts: ['미술/공예', '과학/자연', '음악/무용', '요리/체험'] },
+    { msg: '정기 수업을 원하세요, 일회성 체험을 원하세요?', opts: ['일회성 체험', '정기 수업', '둘 다 알려줘'] },
+  ],
+};
+
+const results = {
+  play: [
+    { img:'🏰', name:'키즈카페 플레이타운', rating:'4.8', dist:'차로 15분', tags:['3~5세 적합','실내','주차가능'], desc:'넓은 볼풀장과 트램폴린, 역할놀이 공간이 있는 프리미엄 키즈카페', price:'아이 15,000원 / 보호자 무료', phone:'02-1234-5678' },
+    { img:'🌿', name:'리틀포레스트 체험관', rating:'4.9', dist:'차로 22분', tags:['체험형','실내','예약필수'], desc:'자연 소재로 만드는 공예 체험과 동화 읽기 프로그램 운영', price:'체험비 20,000원', phone:'02-2345-6789' },
+    { img:'🤸', name:'점핑파크 키즈존', rating:'4.6', dist:'차로 12분', tags:['활동적','실내','주차가능'], desc:'대형 트램폴린과 클라이밍을 즐길 수 있는 실내 놀이공간', price:'1시간 12,000원', phone:'02-3456-7890' },
+  ],
+  food: [
+    { img:'🍙', name:'닭가슴살 주먹밥', rating:'4.9', dist:'10분', tags:['초간단','아이 인기','영양만점'], desc:'삶은 닭가슴살을 잘게 찢어 밥과 참기름, 김가루로 동글동글 주먹밥', price:'닭가슴살, 밥, 참기름, 김가루', isFood:true },
+    { img:'🌯', name:'치킨 또띠아 롤', rating:'4.7', dist:'12분', tags:['재미있는','간편','한손에 쏙'], desc:'구운 닭고기와 채소를 또띠아에 싸서 한 입에 쏙! 아이들이 좋아하는 핑거푸드', price:'닭고기, 또띠아, 치즈, 상추', isFood:true },
+    { img:'🥣', name:'닭고기 달걀죽', rating:'4.8', dist:'15분', tags:['속편한','영양식','부드러운'], desc:'잘게 찢은 닭고기와 달걀로 만드는 부드러운 죽, 아픈 날에도 좋아요', price:'닭고기, 달걀, 밥, 참기름', isFood:true },
+  ],
+};
+
+// ===== STATE =====
+let currentCat = null;
+let chatStep = 0;
+let currentScreen = 'home';
+
+// ===== GREETING =====
+(function() {
+  const h = new Date().getHours();
+  let g = '좋은 저녁이에요';
+  if (h < 12) g = '좋은 아침이에요';
+  else if (h < 18) g = '좋은 오후예요';
+  document.getElementById('greeting-text').textContent = g + ' 👋';
+})();
+
+// ===== NAVIGATION =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id + '-screen').classList.add('active');
+  currentScreen = id;
+  document.querySelectorAll('.demo-tab').forEach(t => t.classList.remove('active'));
+  const tabEl = document.getElementById('tab-' + id);
+  if (tabEl) tabEl.classList.add('active');
+}
+
+function goHome() {
+  showScreen('home');
+}
+
+function goToChat() {
+  showScreen('chat');
+}
+
+// ===== CHAT =====
+function startChat(catId) {
+  currentCat = catId;
+  chatStep = 0;
+  const info = catInfo[catId];
+  document.getElementById('chat-cat-avatar').innerHTML = info.icon;
+  document.getElementById('chat-cat-avatar').style.background = info.bg;
+  document.getElementById('chat-cat-title').textContent = '맘마AI · ' + info.label;
+  document.getElementById('chat-messages').innerHTML = '';
+  showScreen('chat');
+  advanceChat();
+}
+
+function advanceChat() {
+  const flow = flows[currentCat];
+  if (chatStep >= flow.length) {
+    showTyping();
+    setTimeout(() => {
+      removeTyping();
+      addAIMsg('완벽해요! 조건에 딱 맞는 결과를 찾고 있어요... 🔍');
+      setTimeout(() => {
+        showTyping();
+        setTimeout(() => {
+          removeTyping();
+          const isFood = currentCat === 'food';
+          const summary = isFood
+            ? '닭고기 재료 · 15분 이내 · 아이 입맛 맞춤 조건으로 3개 레시피를 찾았어요!'
+            : '실내 · 차로 30분 이내 · 3~5세 적합 조건으로 주변 3곳을 찾았어요!';
+          addAIMsg('찾았어요! ✨\n' + summary);
+          setTimeout(() => showResult(), 1500);
+        }, 1200);
+      }, 800);
+    }, 1000);
+    return;
+  }
+
+  const step = flow[chatStep];
+  showTyping();
+  setTimeout(() => {
+    removeTyping();
+    addAIMsg(step.msg, step.opts);
+    // auto-advance if no options (info message)
+    if (!step.opts) {
+      chatStep++;
+      setTimeout(() => advanceChat(), 400);
+    }
+  }, 800 + Math.random() * 400);
+}
+
+function selectOption(opt) {
+  addUserMsg(opt);
+  // Remove all option buttons
+  document.querySelectorAll('.options-wrap').forEach(el => el.remove());
+  chatStep++;
+  setTimeout(() => advanceChat(), 300);
+}
+
+function addAIMsg(text, opts) {
+  const container = document.getElementById('chat-messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  row.innerHTML = `<div class="msg-avatar">🤖</div><div class="msg-bubble ai">${text.replace(/\n/g,'<br>')}</div>`;
+  container.appendChild(row);
+
+  if (opts) {
+    const wrap = document.createElement('div');
+    wrap.className = 'options-wrap';
+    opts.forEach(o => {
+      const btn = document.createElement('button');
+      btn.className = 'opt-btn';
+      btn.textContent = o;
+      btn.onclick = () => selectOption(o);
+      wrap.appendChild(btn);
+    });
+    container.appendChild(wrap);
+  }
+  container.scrollTop = container.scrollHeight;
+}
+
+function addUserMsg(text) {
+  const container = document.getElementById('chat-messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row user';
+  row.innerHTML = `<div class="msg-bubble user">${text}</div>`;
+  container.appendChild(row);
+  container.scrollTop = container.scrollHeight;
+}
+
+function showTyping() {
+  const container = document.getElementById('chat-messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  row.id = 'typing-indicator';
+  row.innerHTML = `<div class="msg-avatar">🤖</div><div class="msg-bubble ai"><div class="typing-dots"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>`;
+  container.appendChild(row);
+  container.scrollTop = container.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('typing-indicator');
+  if (el) el.remove();
+}
+
+function sendText() {
+  const input = document.getElementById('text-input');
+  if (input.value.trim()) {
+    addUserMsg(input.value.trim());
+    input.value = '';
+    showTyping();
+    setTimeout(() => {
+      removeTyping();
+      addAIMsg('자유 입력 기능은 곧 업데이트 될 예정이에요! 😊\n지금은 아래 선택지를 이용해주세요~');
+    }, 1000);
+  }
+}
+
+document.getElementById('text-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendText();
+});
+
+// ===== RESULT =====
+function showResult() {
+  const cat = currentCat || 'play';
+  const data = results[cat] || results.play;
+  const isFood = cat === 'food';
+  const summary = isFood
+    ? '닭고기 재료 · 15분 이내 · 아이 입맛 맞춤 조건으로 3개 레시피를 찾았어요!'
+    : '실내 · 차로 30분 이내 · 3~5세 적합 조건으로 주변 3곳을 찾았어요!';
+
+  let html = `
+    <div class="summary-card">
+      <div style="font-size:14px">🎯</div>
+      <div class="summary-label">AI 분석 결과</div>
+      <div class="summary-text">${summary}</div>
+    </div>
+  `;
+
+  data.forEach(item => {
+    html += `
+      <div class="result-card">
+        <div class="card-top">
+          <div class="card-img">${item.img}</div>
+          <div style="flex:1">
+            <div class="card-name">${item.name}</div>
+            <div class="card-meta">
+              <span class="card-rating">★ ${item.rating}</span>
+              <span class="card-dist">${isFood ? '⏱ ' : '🚗 '}${item.dist}</span>
+            </div>
+          </div>
+          <button class="heart-btn">🤍</button>
+        </div>
+        <div class="card-desc">${item.desc}</div>
+        <div class="tag-row">${item.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+        <div class="card-footer">${isFood ? '🥄 재료: ' : '💰 '}${item.price}</div>
+        ${!isFood ? `
+          <div class="action-row">
+            <button class="action-btn">📞 전화</button>
+            <button class="action-btn primary">🗺 길찾기</button>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  });
+
+  html += `<div class="load-more">더 많은 추천 보기 →</div><div style="height:30px"></div>`;
+
+  document.getElementById('result-content').innerHTML = html;
+  showScreen('result');
+}
+
+function showResultDirect() {
+  currentCat = 'play';
+  showResult();
+}
+</script>
+</body>
+</html>
